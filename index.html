@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Navidrome Wrapped — jouw luistergedrag in 60 seconden</title>
+<title>Navidrome Wrapped — your listening in 60 seconds</title>
 
-<!-- Open Graph: zo krijgt een gedeelde link in WhatsApp/social media een nette preview-kaart -->
-<meta property="og:title" content="Mijn Navidrome Wrapped 2026">
-<meta property="og:description" content="60 seconden geanimeerde statistieken regelrecht uit mijn Navidrome-server.">
+<!-- Open Graph: shared links get a nice preview card in WhatsApp/social -->
+<meta property="og:title" content="My Navidrome Wrapped">
+<meta property="og:description" content="60 seconds of animated listening statistics, straight from my Navidrome server.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="og-image.svg">
 <meta name="twitter:card" content="summary_large_image">
@@ -74,7 +74,18 @@
     color: rgba(255,255,255,.45); z-index: 100;
   }
 
-  /* ---- setup-scherm ---- */
+  /* ---- language switch ---- */
+  #langswitch {
+    position: fixed; top: 14px; left: 14px; z-index: 300;
+    display: flex; gap: 6px;
+  }
+  #langswitch button {
+    border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.45); color: #fff;
+    border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  #langswitch button.active { background: #1DB954; color: #000; border-color: #1DB954; }
+
+  /* ---- setup screen ---- */
   #setup {
     position: fixed; inset: 0; z-index: 200;
     background: linear-gradient(135deg, #0d0d0d, #1a3a2a);
@@ -88,98 +99,199 @@
     width: min(420px, 90vw); padding: 12px 14px; border-radius: 8px;
     border: 1px solid #333; background: #161616; color: #fff; font-size: 15px;
   }
-  #setup button, #shareBtn {
+  #setup button {
     padding: 12px 26px; border: 0; border-radius: 999px; background: #1DB954;
     color: #000; font-weight: 800; font-size: 15px; cursor: pointer;
   }
-  #setup button:hover, #shareBtn:hover { background: #1ed760; }
+  #setup button:hover { background: #1ed760; }
   #setupError { color: #ff6b6b; font-size: 14px; min-height: 1.2em; }
-  #shareBtn { position: fixed; top: 18px; right: 18px; z-index: 150; display: none; font-size: 13px; padding: 9px 18px; }
+  #shareBtn {
+    position: fixed; top: 14px; right: 14px; z-index: 150; display: none;
+    padding: 9px 18px; border: 0; border-radius: 999px; background: #1DB954;
+    color: #000; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
   #shareBtn.visible { display: block; }
 </style>
 </head>
 <body>
 
 <div id="progress"></div>
-<button id="shareBtn">📤 Kopieer deel-link</button>
+<div id="langswitch">
+  <button data-lang="en" class="active">EN</button>
+  <button data-lang="nl">NL</button>
+</div>
+<button id="shareBtn">📤 Copy share link</button>
 
-<!-- DIA 1 — intro -->
+<!-- SCENE 1 — intro -->
 <div class="scene" id="s1">
-  <div class="kicker">Eindelijk…</div>
-  <div class="big" id="t-name">WRAPPED<br>2026</div>
-  <div class="sub">Rechtstreeks uit je Navidrome — alleen écht gemeten statistieken.</div>
+  <div class="kicker" data-i18n="introKicker">Finally…</div>
+  <div class="big" id="t-name">WRAPPED</div>
+  <div class="sub" data-i18n="introSub">Straight from your Navidrome — only really measured statistics.</div>
 </div>
 
-<!-- DIA 2 — albums sinds datum -->
+<!-- SCENE 2 — albums since date -->
 <div class="scene" id="s2">
-  <div class="kicker" id="t-since">Sinds de server live ging</div>
+  <div class="kicker" id="t-since">Since…</div>
   <div class="big counter" id="c-albums" data-count="0">0</div>
-  <div class="sub">albums beluisterd — gemeten via echte “played”-timestamps.</div>
+  <div class="sub" id="t-albums-sub"></div>
 </div>
 
-<!-- DIA 3 — top artiest -->
+<!-- SCENE 3 — top artist -->
 <div class="scene" id="s3">
-  <div class="kicker">Je nummer 1 artiest</div>
+  <div class="kicker" data-i18n="artistKicker">Your #1 artist</div>
   <div class="big" id="t-artist">—</div>
-  <div class="sub"><span class="counter" id="c-artist" data-count="0">0</span> keer. De rangorde klopt wél, ook als de tellers zijn meegeïmporteerd.</div>
+  <div class="sub" id="t-artist-sub"></div>
 </div>
 
-<!-- DIA 4 — top nummer -->
+<!-- SCENE 4 — top song -->
 <div class="scene" id="s4">
-  <div class="kicker">Je meest gedraaide nummer</div>
+  <div class="kicker" data-i18n="songKicker">Your most played song</div>
   <div class="big" id="t-song">—</div>
-  <div class="sub"><span id="t-song-artist">—</span> — <span class="counter" id="c-song" data-count="0">0</span> keer.</div>
+  <div class="sub" id="t-song-sub"></div>
 </div>
 
-<!-- DIA 5 — top album -->
+<!-- SCENE 5 — top album -->
 <div class="scene" id="s5">
-  <div class="kicker">Je meest gespeelde album</div>
+  <div class="kicker" data-i18n="albumKicker">Your most played album</div>
   <div class="big" id="t-album">—</div>
-  <div class="sub"><span class="counter" id="c-album" data-count="0">0</span> keer.</div>
+  <div class="sub" id="t-album-sub"></div>
 </div>
 
-<!-- DIA 6 — genres -->
+<!-- SCENE 6 — genres -->
 <div class="scene" id="s6">
-  <div class="kicker">Je muziekstijl</div>
+  <div class="kicker" data-i18n="genreKicker">Your sound</div>
   <div class="big" id="t-genre">—</div>
-  <div class="sub" id="t-genre-sub">—</div>
+  <div class="sub" data-i18n="genreSub">This is what your year sounds like.</div>
 </div>
 
-<!-- DIA 7 — favorieten -->
+<!-- SCENE 7 — starred -->
 <div class="scene" id="s7">
   <div class="emoji">⭐</div>
-  <div class="kicker">Je hebt</div>
+  <div class="kicker" data-i18n="starredKicker">You have</div>
   <div class="big counter" id="c-starred" data-count="0">0</div>
-  <div class="sub">nummers een ster gegeven.</div>
+  <div class="sub" data-i18n="starredSub">songs starred.</div>
 </div>
 
-<!-- DIA 8 — outro -->
+<!-- SCENE 8 — outro -->
 <div class="scene" id="s8">
-  <div class="kicker">En het laatst luisterde je naar…</div>
+  <div class="kicker" data-i18n="lastKicker">And last you listened to…</div>
   <div class="big" id="t-last">—</div>
-  <div class="sub" id="t-last-sub">—</div>
+  <div class="sub" id="t-last-sub"></div>
 </div>
 
-<div id="hint">Wrapped · 60 seconden · klik om te pauzeren</div>
+<div id="hint" data-i18n="hint">Wrapped · 60 seconds · click to pause</div>
 
-<!-- SETUP: eigen server + key invoeren (blijft in localStorage, verlaat alleen je browser naar jouw server) -->
+<!-- SETUP: enter your own server + key (stored in localStorage only) -->
 <div id="setup">
   <h1>🎧 Navidrome Wrapped</h1>
-  <p>Vul je eigen Navidrome-server in. De API-key wordt alleen in je browser bewaard
-     (localStorage) en alleen naar jouw server gestuurd — nooit elders.</p>
-  <input id="in-server" type="url" placeholder="https://jouw-navidrome-server.nl" autocomplete="off">
-  <input id="in-user" type="text" placeholder="gebruikersnaam" autocomplete="off">
-  <input id="in-key" type="password" placeholder="Player API key (begint met nds_)" autocomplete="off">
-  <input id="in-since" type="date" placeholder="Statistieken sinds">
-  <button id="btn-go">Verbind &amp; maak mijn Wrapped</button>
+  <p data-i18n="setupDesc">Enter your own Navidrome server. The API key is stored only in your browser (localStorage) and only sent to your own server — never anywhere else.</p>
+  <input id="in-server" type="url" data-i18n-ph="phServer" placeholder="https://your-navidrome-server.com" autocomplete="off">
+  <input id="in-user" type="text" data-i18n-ph="phUser" placeholder="username" autocomplete="off">
+  <input id="in-key" type="password" data-i18n-ph="phKey" placeholder="Player API key (starts with nds_)" autocomplete="off">
+  <input id="in-since" type="date" data-i18n-ph="phSince" placeholder="Statistics since">
+  <button id="btn-go" data-i18n="btnGo">Connect &amp; make my Wrapped</button>
   <div id="setupError"></div>
-  <p style="font-size:12px;color:#777">Tip: maak een Player API key aan in Navidrome via je avatar → API Tokens.<br>
-     Deelbaar linkje ontvangen? Dan opent deze pagina direct de gedeelde Wrapped (zie <code>?wrapped=…</code> in de URL).</p>
+  <p style="font-size:12px;color:#777" data-i18n="setupTip">Tip: create a Player API key in Navidrome via your avatar → API Tokens.<br>Got a shared link? This page opens the shared Wrapped directly (see ?wrapped=… in the URL).</p>
 </div>
 
 <script>
 (function () {
   "use strict";
+
+  /* ---------- i18n (EN primary, NL optional) ---------- */
+  const I18N = {
+    en: {
+      docTitle: "Navidrome Wrapped — your listening in 60 seconds",
+      introKicker: "Finally…",
+      introSub: "Straight from your Navidrome — only really measured statistics.",
+      sinceKicker: "Since {date}",
+      albumsSub: "{c} albums listened — measured via real “played” timestamps, not the imported counters.",
+      artistKicker: "Your #1 artist",
+      artistSub: "{c} plays. The ranking is real, even if the counters were imported.",
+      songKicker: "Your most played song",
+      songSub: "{artist} — {c} times.",
+      albumKicker: "Your most played album",
+      albumSub: "{c} times.",
+      genreKicker: "Your sound",
+      genreSub: "This is what your year sounds like.",
+      starredKicker: "You have",
+      starredSub: "songs starred.",
+      lastKicker: "And last you listened to…",
+      lastSub: "{artist}{when}. See you in {year}! 🎉",
+      hint: "Wrapped · 60 seconds · click to pause",
+      share: "📤 Copy share link",
+      shared: "✅ Link copied!",
+      setupDesc: "Enter your own Navidrome server. The API key is stored only in your browser (localStorage) and only sent to your own server — never anywhere else.",
+      phServer: "https://your-navidrome-server.com",
+      phUser: "username",
+      phKey: "Player API key (starts with nds_)",
+      phSince: "Statistics since",
+      btnGo: "Connect & make my Wrapped",
+      setupTip: "Tip: create a Player API key in Navidrome via your avatar → API Tokens.<br>Got a shared link? This page opens the shared Wrapped directly (see ?wrapped=… in the URL).",
+      errFill: "Fill in server, username and API key.",
+      errConn: "Connection failed: ",
+      connecting: "Connecting…"
+    },
+    nl: {
+      docTitle: "Navidrome Wrapped — jouw luistergedrag in 60 seconden",
+      introKicker: "Eindelijk…",
+      introSub: "Rechtstreeks uit je Navidrome — alleen écht gemeten statistieken.",
+      sinceKicker: "Sinds {date}",
+      albumsSub: "{c} albums beluisterd — gemeten via echte “played”-timestamps, niet de geïmporteerde tellers.",
+      artistKicker: "Je nummer 1 artiest",
+      artistSub: "{c} keer. De rangorde klopt wél, ook als de tellers zijn meegeïmporteerd.",
+      songKicker: "Je meest gedraaide nummer",
+      songSub: "{artist} — {c} keer.",
+      albumKicker: "Je meest gespeelde album",
+      albumSub: "{c} keer.",
+      genreKicker: "Je muziekstijl",
+      genreSub: "Zo klinkt jouw jaar.",
+      starredKicker: "Je hebt",
+      starredSub: "nummers een ster gegeven.",
+      lastKicker: "En het laatst luisterde je naar…",
+      lastSub: "{artist}{when}. Tot in {year}! 🎉",
+      hint: "Wrapped · 60 seconden · klik om te pauzeren",
+      share: "📤 Kopieer deel-link",
+      shared: "✅ Link gekopieerd!",
+      setupDesc: "Vul je eigen Navidrome-server in. De API-key wordt alleen in je browser bewaard (localStorage) en alleen naar jouw server gestuurd — nooit elders.",
+      phServer: "https://jouw-navidrome-server.nl",
+      phUser: "gebruikersnaam",
+      phKey: "Player API key (begint met nds_)",
+      phSince: "Statistieken sinds",
+      btnGo: "Verbind & maak mijn Wrapped",
+      setupTip: "Tip: maak een Player API key aan in Navidrome via je avatar → API Tokens.<br>Deel-linkje ontvangen? Dan opent deze pagina de gedeelde Wrapped direct (zie ?wrapped=… in de URL).",
+      errFill: "Vul server, gebruikersnaam en API key in.",
+      errConn: "Verbinding mislukt: ",
+      connecting: "Verbinden…"
+    }
+  };
+
+  const params = new URLSearchParams(location.search);
+  let lang = params.get('lang') || localStorage.getItem('wrapped-lang') || 'en';
+  if (!I18N[lang]) lang = 'en';
+  const t = key => I18N[lang][key] || I18N.en[key] || key;
+  const fmt = (tmpl, vars) => tmpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] !== undefined ? vars[k] : '');
+  const locale = () => lang === 'nl' ? 'nl-NL' : 'en-GB';
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('#langswitch button').forEach(b =>
+      b.classList.toggle('active', b.dataset.lang === lang));
+    shareBtn.textContent = t('share');
+    if (lastStats) render(lastStats);
+  }
+
+  document.querySelectorAll('#langswitch button').forEach(b =>
+    b.addEventListener('click', () => {
+      lang = b.dataset.lang;
+      localStorage.setItem('wrapped-lang', lang);
+      applyLang();
+    }));
+
+  /* ---------- Subsonic API ---------- */
   const SECONDS_PER_SCENE = 7.5;
   const scenes = Array.from(document.querySelectorAll('.scene'));
   const progress = document.getElementById('progress');
@@ -188,14 +300,13 @@
 
   const $ = id => document.getElementById(id);
 
-  /* ---------- Subsonic API ---------- */
-  function api(cfg, endpoint, params) {
-    const q = Object.assign({ u: cfg.user, p: cfg.key, v: '1.16.1', c: 'wrapped', f: 'json' }, params || {});
+  function api(cfg, endpoint, p) {
+    const q = Object.assign({ u: cfg.user, p: cfg.key, v: '1.16.1', c: 'wrapped', f: 'json' }, p || {});
     const url = cfg.server.replace(/\/+$/, '') + '/rest/' + endpoint + '.view?' +
       Object.keys(q).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
     return fetch(url).then(r => r.json()).then(d => {
       const res = d['subsonic-response'];
-      if (!res || res.status !== 'ok') throw new Error((res && res.error && res.error.message) || 'API-fout');
+      if (!res || res.status !== 'ok') throw new Error((res && res.error && res.error.message) || 'API error');
       return res;
     });
   }
@@ -215,30 +326,25 @@
   }
 
   async function fetchStats(cfg) {
-    const since = cfg.since ? new Date(cfg.since + 'T00:00:00Z') : new Date('2026-01-01T00:00:00Z');
+    const since = cfg.since ? new Date(cfg.since + 'T00:00:00Z') : new Date(new Date().getFullYear() + '-01-01T00:00:00Z');
 
     const recent = albumsOf(await api(cfg, 'getAlbumList', { type: 'recent', size: 500 }));
     const playedSince = recent.filter(a => parseTs(a.played) >= since);
     const lastPlayed = playedSince.length
-      ? playedSince.reduce((a, b) => parseTs(a.played) > parseTs(b.played) ? a : b)
-      : null;
-    const firstPlayed = playedSince.length
-      ? playedSince.reduce((a, b) => parseTs(a.played) < parseTs(b.played) ? a : b)
-      : null;
+      ? playedSince.reduce((a, b) => parseTs(a.played) > parseTs(b.played) ? a : b) : null;
 
     const frequent = albumsOf(await api(cfg, 'getAlbumList', { type: 'frequent', size: 500 }));
     const byArtist = {}, byGenre = {};
     frequent.forEach(a => {
       const pc = a.playCount || 0;
-      const ar = (a.artist || 'Onbekend').trim();
+      const ar = (a.artist || 'Unknown').trim();
       byArtist[ar] = (byArtist[ar] || 0) + pc;
-      (a.genre ? [a.genre] : []).forEach(g => { byGenre[g] = (byGenre[g] || 0) + pc; });
+      if (a.genre) byGenre[a.genre] = (byGenre[a.genre] || 0) + pc;
     });
     const topArtist = Object.entries(byArtist).sort((a, b) => b[1] - a[1])[0];
     const topAlbum = frequent.slice().sort((a, b) => (b.playCount || 0) - (a.playCount || 0))[0];
     const topGenres = Object.entries(byGenre).sort((a, b) => b[1] - a[1]).slice(0, 2);
 
-    // top nummer: top 5 artiesten × getTopSongs
     let topSong = null;
     const top5 = Object.entries(byArtist).sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]);
     for (const artist of top5) {
@@ -247,7 +353,7 @@
         (d.topSongs && d.topSongs.song || []).forEach(s => {
           if (!topSong || (s.playCount || 0) > topSong.playCount) topSong = s;
         });
-      } catch (e) { /* artiest zonder top songs overslaan */ }
+      } catch (e) { /* skip artists without top songs */ }
     }
 
     const starred = await api(cfg, 'getStarred', { size: 500 });
@@ -255,12 +361,12 @@
 
     return {
       name: cfg.name || (cfg.user.charAt(0).toUpperCase() + cfg.user.slice(1)),
-      sinceLabel: since.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }),
+      sinceISO: since.toISOString(),
       albumsSince: playedSince.length,
       topArtist: topArtist ? topArtist[0] : '—',
       topArtistCount: topArtist ? topArtist[1] : 0,
       topSong: topSong ? topSong.title : '—',
-      topSongArtist: topSong ? topSong.artist : '',
+      topSongArtist: topSong ? (topSong.artist || '') : '',
       topSongCount: topSong ? (topSong.playCount || 0) : 0,
       topAlbum: topAlbum ? topAlbum.title : '—',
       topAlbumCount: topAlbum ? (topAlbum.playCount || 0) : 0,
@@ -268,49 +374,62 @@
       starred: starredCount,
       lastTitle: lastPlayed ? lastPlayed.title : '—',
       lastArtist: lastPlayed ? (lastPlayed.artist || '') : '',
-      lastWhen: lastPlayed ? parseTs(lastPlayed.played).toLocaleString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+      lastISO: lastPlayed ? parseTs(lastPlayed.played).toISOString() : '',
       year: new Date().getFullYear()
     };
   }
 
-  /* ---------- renderen ---------- */
-  function setCounter(id, val) {
-    const el = $(id);
-    el.dataset.count = val;
-    el.textContent = '0';
-    return el;
-  }
+  /* ---------- render ---------- */
+  const span = id => '<span class="counter" id="' + id + '" data-count="0">0</span>';
 
   function render(stats) {
     lastStats = stats;
+    const sinceDate = new Date(stats.sinceISO).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    const lastWhen = stats.lastISO
+      ? new Date(stats.lastISO).toLocaleString(locale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : '';
+
     $('t-name').innerHTML = stats.name.toUpperCase() + '<br>WRAPPED<br>' + stats.year;
-    $('t-since').textContent = 'Sinds ' + stats.sinceLabel;
+    $('t-since').textContent = fmt(t('sinceKicker'), { date: sinceDate });
+    setCounter('c-albums', stats.albumsSince);
+    $('t-albums-sub').innerHTML = fmt(t('albumsSub'), { c: span('c-albums') });
     setCounter('c-albums', stats.albumsSince);
     $('t-artist').textContent = '🍋 ' + stats.topArtist;
+    $('t-artist-sub').innerHTML = fmt(t('artistSub'), { c: span('c-artist') });
     setCounter('c-artist', stats.topArtistCount);
-    $('t-song').innerHTML = '🎵 ' + stats.topSong.split(' ').slice(0, 3).join(' ') + '<br>' + stats.topSong.split(' ').slice(3).join(' ');
-    $('t-song-artist').textContent = stats.topSongArtist;
+    $('t-song').innerHTML = '🎵 ' + stats.topSong;
+    $('t-song-sub').innerHTML = fmt(t('songSub'), { artist: stats.topSongArtist, c: span('c-song') });
     setCounter('c-song', stats.topSongCount);
     $('t-album').innerHTML = '💿 ' + stats.topAlbum;
+    $('t-album-sub').innerHTML = fmt(t('albumSub'), { c: span('c-album') });
     setCounter('c-album', stats.topAlbumCount);
     $('t-genre').textContent = '🎧 ' + stats.genres;
-    $('t-genre-sub').textContent = 'Zo klinkt jouw jaar.';
     setCounter('c-starred', stats.starred);
     $('t-last').innerHTML = '🎶 ' + stats.lastTitle;
-    $('t-last-sub').textContent = (stats.lastArtist ? stats.lastArtist + ' — ' : '') + stats.lastWhen + '. Tot in ' + (stats.year + 1) + '! 🎉';
+    $('t-last-sub').textContent = fmt(t('lastSub'), {
+      artist: stats.lastArtist ? stats.lastArtist + ' — ' : '',
+      when: lastWhen,
+      year: stats.year + 1
+    });
+
     shareBtn.classList.add('visible');
+    current = -1; startTime = null;
     showScene(0);
-    startTime = null; current = -1;
   }
 
-  /* ---------- animatie ---------- */
+  function setCounter(id, val) {
+    const el = $(id);
+    if (el) { el.dataset.count = val; el.textContent = '0'; }
+  }
+
+  /* ---------- animation ---------- */
   function animateCounter(el) {
     const target = parseInt(el.dataset.count, 10) || 0;
     const dur = 1800, t0 = performance.now();
     (function tick(now) {
       const p = Math.min((now - t0) / dur, 1);
       const eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = Math.round(target * eased).toLocaleString('nl-NL');
+      el.textContent = Math.round(target * eased).toLocaleString(locale());
       if (p < 1) requestAnimationFrame(tick);
     })(t0);
   }
@@ -334,10 +453,10 @@
   }
 
   document.addEventListener('click', e => {
-    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') paused = !paused;
+    if (!['BUTTON', 'INPUT'].includes(e.target.tagName)) paused = !paused;
   });
 
-  /* ---------- deel-link (stats in URL, geen credentials) ---------- */
+  /* ---------- share link (stats in URL, no credentials) ---------- */
   function b64urlEncode(str) {
     return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -349,25 +468,25 @@
 
   shareBtn.addEventListener('click', () => {
     if (!lastStats) return;
-    const url = location.origin + location.pathname + '?wrapped=' + b64urlEncode(JSON.stringify(lastStats));
+    const url = location.origin + location.pathname + '?lang=' + lang + '&wrapped=' + b64urlEncode(JSON.stringify(lastStats));
     navigator.clipboard.writeText(url).then(() => {
-      shareBtn.textContent = '✅ Link gekopieerd!';
-      setTimeout(() => { shareBtn.textContent = '📤 Kopieer deel-link'; }, 2000);
+      shareBtn.textContent = t('shared');
+      setTimeout(() => { shareBtn.textContent = t('share'); }, 2000);
     });
   });
 
-  /* ---------- opstarten ---------- */
+  /* ---------- boot ---------- */
   async function boot() {
-    // 1) gedeelde link?
-    const params = new URLSearchParams(location.search);
+    applyLang();
+    // 1) shared link?
     if (params.get('wrapped')) {
       try {
         render(JSON.parse(b64urlDecode(params.get('wrapped'))));
         requestAnimationFrame(frame);
         return;
-      } catch (e) { /* door naar setup */ }
+      } catch (e) { /* fall through to setup */ }
     }
-    // 2) opgeslagen config?
+    // 2) saved config?
     const saved = localStorage.getItem('wrapped-config');
     if (saved) {
       try {
@@ -377,23 +496,23 @@
         requestAnimationFrame(frame);
         return;
       } catch (e) {
-        $('setupError').textContent = 'Kon niet verbinden: ' + e.message + ' — vul opnieuw in.';
+        $('setupError').textContent = t('errConn') + e.message;
       }
     }
-    // 3) setup-scherm
+    // 3) setup screen
     requestAnimationFrame(frame);
   }
 
   $('btn-go').addEventListener('click', async () => {
-    $('setupError').textContent = 'Verbinden…';
+    $('setupError').textContent = t('connecting');
     const cfg = {
       server: $('in-server').value.trim(),
       user: $('in-user').value.trim(),
       key: $('in-key').value.trim(),
-      since: $('in-since').value || '2026-01-01'
+      since: $('in-since').value || ''
     };
     if (!cfg.server || !cfg.user || !cfg.key) {
-      $('setupError').textContent = 'Vul server, gebruikersnaam en API key in.';
+      $('setupError').textContent = t('errFill');
       return;
     }
     try {
@@ -402,7 +521,7 @@
       $('setup').classList.add('hidden');
       render(stats);
     } catch (e) {
-      $('setupError').textContent = 'Verbinding mislukt: ' + e.message;
+      $('setupError').textContent = t('errConn') + e.message;
     }
   });
 

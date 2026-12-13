@@ -2,7 +2,7 @@
 
 A free, self-hosted "Spotify Wrapped"-style experience for **Navidrome** (or any Subsonic-compatible server): a single self-contained HTML page that pulls your real listening statistics via the Subsonic API and plays them as a 60-second animated slideshow.
 
-🇳🇱 Nederlandstalige interface.
+🌐 **English (primary) with optional Dutch** — switch top-left (EN | NL) or via `?lang=nl` in the URL (share links keep the chosen language).
 
 ## ✨ Features
 
