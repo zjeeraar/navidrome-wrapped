@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Navidrome Wrapped — jouw luistergedrag in 60 seconden</title>
+
+<!-- Open Graph: zo krijgt een gedeelde link in WhatsApp/social media een nette preview-kaart -->
+<meta property="og:title" content="Mijn Navidrome Wrapped 2026">
+<meta property="og:description" content="60 seconden geanimeerde statistieken regelrecht uit mijn Navidrome-server.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og-image.svg">
+<meta name="twitter:card" content="summary_large_image">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #000; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #fff; user-select: none; }
+
+  #progress {
+    position: fixed; top: 0; left: 0; height: 6px; width: 0%;
+    background: #1DB954; z-index: 100; box-shadow: 0 0 12px #1DB954;
+  }
+
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 6vmin;
+    opacity: 0; transform: scale(1.06);
+    transition: opacity .7s ease, transform .7s ease;
+    pointer-events: none;
+  }
+  .scene.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+  .kicker {
+    font-size: clamp(14px, 2.4vmin, 22px);
+    letter-spacing: .35em; text-transform: uppercase;
+    color: #1DB954; font-weight: 700; margin-bottom: 2.5vmin;
+    animation: slideDown .8s ease both;
+  }
+  .big {
+    font-size: clamp(40px, 10vmin, 120px);
+    font-weight: 900; line-height: 1.05;
+    text-shadow: 0 6px 40px rgba(0,0,0,.55);
+    animation: pop .8s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  .sub {
+    margin-top: 3vmin;
+    font-size: clamp(16px, 3vmin, 32px);
+    font-weight: 500; color: #e8e8e8; max-width: 85vmin;
+    animation: slideUp .8s .15s ease both;
+  }
+  .emoji { font-size: clamp(50px, 11vmin, 130px); animation: bounce 1.2s ease infinite; display:inline-block; }
+  .counter { font-variant-numeric: tabular-nums; }
+
+  #s1 { background: linear-gradient(135deg, #450af5, #c4efd9); }
+  #s2 { background: linear-gradient(160deg, #0d0d0d 30%, #1DB954 130%); }
+  #s3 { background: linear-gradient(135deg, #8d67ab, #1DB954); }
+  #s4 { background: linear-gradient(135deg, #e13300, #f5d90a); color:#111; }
+  #s4 .kicker { color: #111; } #s4 .sub { color: #222; }
+  #s5 { background: linear-gradient(135deg, #2d46b9, #c4efd9); }
+  #s6 { background: linear-gradient(135deg, #e61e32, #121212); }
+  #s7 { background: linear-gradient(180deg, #0b1a3a, #3a0d5c); }
+  #s8 { background: linear-gradient(135deg, #1DB954, #0d0d0d); }
+
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes bounce { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-18px) rotate(6deg); } }
+
+  #hint {
+    position: fixed; bottom: 14px; width: 100%; text-align: center;
+    font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+    color: rgba(255,255,255,.45); z-index: 100;
+  }
+
+  /* ---- setup-scherm ---- */
+  #setup {
+    position: fixed; inset: 0; z-index: 200;
+    background: linear-gradient(135deg, #0d0d0d, #1a3a2a);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 6vmin; text-align: center;
+  }
+  #setup.hidden { display: none; }
+  #setup h1 { font-size: clamp(24px, 5vmin, 48px); font-weight: 900; }
+  #setup p { color: #bbb; max-width: 60ch; font-size: clamp(13px, 2vmin, 17px); }
+  #setup input {
+    width: min(420px, 90vw); padding: 12px 14px; border-radius: 8px;
+    border: 1px solid #333; background: #161616; color: #fff; font-size: 15px;
+  }
+  #setup button, #shareBtn {
+    padding: 12px 26px; border: 0; border-radius: 999px; background: #1DB954;
+    color: #000; font-weight: 800; font-size: 15px; cursor: pointer;
+  }
+  #setup button:hover, #shareBtn:hover { background: #1ed760; }
+  #setupError { color: #ff6b6b; font-size: 14px; min-height: 1.2em; }
+  #shareBtn { position: fixed; top: 18px; right: 18px; z-index: 150; display: none; font-size: 13px; padding: 9px 18px; }
+  #shareBtn.visible { display: block; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<button id="shareBtn">📤 Kopieer deel-link</button>
+
+<!-- DIA 1 — intro -->
+<div class="scene" id="s1">
+  <div class="kicker">Eindelijk…</div>
+  <div class="big" id="t-name">WRAPPED<br>2026</div>
+  <div class="sub">Rechtstreeks uit je Navidrome — alleen écht gemeten statistieken.</div>
+</div>
+
+<!-- DIA 2 — albums sinds datum -->
+<div class="scene" id="s2">
+  <div class="kicker" id="t-since">Sinds de server live ging</div>
+  <div class="big counter" id="c-albums" data-count="0">0</div>
+  <div class="sub">albums beluisterd — gemeten via echte “played”-timestamps.</div>
+</div>
+
+<!-- DIA 3 — top artiest -->
+<div class="scene" id="s3">
+  <div class="kicker">Je nummer 1 artiest</div>
+  <div class="big" id="t-artist">—</div>
+  <div class="sub"><span class="counter" id="c-artist" data-count="0">0</span> keer. De rangorde klopt wél, ook als de tellers zijn meegeïmporteerd.</div>
+</div>
+
+<!-- DIA 4 — top nummer -->
+<div class="scene" id="s4">
+  <div class="kicker">Je meest gedraaide nummer</div>
+  <div class="big" id="t-song">—</div>
+  <div class="sub"><span id="t-song-artist">—</span> — <span class="counter" id="c-song" data-count="0">0</span> keer.</div>
+</div>
+
+<!-- DIA 5 — top album -->
+<div class="scene" id="s5">
+  <div class="kicker">Je meest gespeelde album</div>
+  <div class="big" id="t-album">—</div>
+  <div class="sub"><span class="counter" id="c-album" data-count="0">0</span> keer.</div>
+</div>
+
+<!-- DIA 6 — genres -->
+<div class="scene" id="s6">
+  <div class="kicker">Je muziekstijl</div>
+  <div class="big" id="t-genre">—</div>
+  <div class="sub" id="t-genre-sub">—</div>
+</div>
+
+<!-- DIA 7 — favorieten -->
+<div class="scene" id="s7">
+  <div class="emoji">⭐</div>
+  <div class="kicker">Je hebt</div>
+  <div class="big counter" id="c-starred" data-count="0">0</div>
+  <div class="sub">nummers een ster gegeven.</div>
+</div>
+
+<!-- DIA 8 — outro -->
+<div class="scene" id="s8">
+  <div class="kicker">En het laatst luisterde je naar…</div>
+  <div class="big" id="t-last">—</div>
+  <div class="sub" id="t-last-sub">—</div>
+</div>
+
+<div id="hint">Wrapped · 60 seconden · klik om te pauzeren</div>
+
+<!-- SETUP: eigen server + key invoeren (blijft in localStorage, verlaat alleen je browser naar jouw server) -->
+<div id="setup">
+  <h1>🎧 Navidrome Wrapped</h1>
+  <p>Vul je eigen Navidrome-server in. De API-key wordt alleen in je browser bewaard
+     (localStorage) en alleen naar jouw server gestuurd — nooit elders.</p>
+  <input id="in-server" type="url" placeholder="https://jouw-navidrome-server.nl" autocomplete="off">
+  <input id="in-user" type="text" placeholder="gebruikersnaam" autocomplete="off">
+  <input id="in-key" type="password" placeholder="Player API key (begint met nds_)" autocomplete="off">
+  <input id="in-since" type="date" placeholder="Statistieken sinds">
+  <button id="btn-go">Verbind &amp; maak mijn Wrapped</button>
+  <div id="setupError"></div>
+  <p style="font-size:12px;color:#777">Tip: maak een Player API key aan in Navidrome via je avatar → API Tokens.<br>
+     Deelbaar linkje ontvangen? Dan opent deze pagina direct de gedeelde Wrapped (zie <code>?wrapped=…</code> in de URL).</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const SECONDS_PER_SCENE = 7.5;
+  const scenes = Array.from(document.querySelectorAll('.scene'));
+  const progress = document.getElementById('progress');
+  const shareBtn = document.getElementById('shareBtn');
+  let paused = false, startTime = null, current = -1, lastStats = null;
+
+  const $ = id => document.getElementById(id);
+
+  /* ---------- Subsonic API ---------- */
+  function api(cfg, endpoint, params) {
+    const q = Object.assign({ u: cfg.user, p: cfg.key, v: '1.16.1', c: 'wrapped', f: 'json' }, params || {});
+    const url = cfg.server.replace(/\/+$/, '') + '/rest/' + endpoint + '.view?' +
+      Object.keys(q).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
+    return fetch(url).then(r => r.json()).then(d => {
+      const res = d['subsonic-response'];
+      if (!res || res.status !== 'ok') throw new Error((res && res.error && res.error.message) || 'API-fout');
+      return res;
+    });
+  }
+
+  function albumsOf(d) {
+    const lst = d.albumList2 || d.albumList || {};
+    return (lst && lst.album) ? lst.album : [];
+  }
+
+  function parseTs(ts) {
+    if (!ts) return null;
+    const m = ts.match(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/);
+    if (!m) return null;
+    let off = m[2] || '+00:00';
+    if (off === 'Z') off = '+00:00';
+    return new Date(m[1] + off);
+  }
+
+  async function fetchStats(cfg) {
+    const since = cfg.since ? new Date(cfg.since + 'T00:00:00Z') : new Date('2026-01-01T00:00:00Z');
+
+    const recent = albumsOf(await api(cfg, 'getAlbumList', { type: 'recent', size: 500 }));
+    const playedSince = recent.filter(a => parseTs(a.played) >= since);
+    const lastPlayed = playedSince.length
+      ? playedSince.reduce((a, b) => parseTs(a.played) > parseTs(b.played) ? a : b)
+      : null;
+    const firstPlayed = playedSince.length
+      ? playedSince.reduce((a, b) => parseTs(a.played) < parseTs(b.played) ? a : b)
+      : null;
+
+    const frequent = albumsOf(await api(cfg, 'getAlbumList', { type: 'frequent', size: 500 }));
+    const byArtist = {}, byGenre = {};
+    frequent.forEach(a => {
+      const pc = a.playCount || 0;
+      const ar = (a.artist || 'Onbekend').trim();
+      byArtist[ar] = (byArtist[ar] || 0) + pc;
+      (a.genre ? [a.genre] : []).forEach(g => { byGenre[g] = (byGenre[g] || 0) + pc; });
+    });
+    const topArtist = Object.entries(byArtist).sort((a, b) => b[1] - a[1])[0];
+    const topAlbum = frequent.slice().sort((a, b) => (b.playCount || 0) - (a.playCount || 0))[0];
+    const topGenres = Object.entries(byGenre).sort((a, b) => b[1] - a[1]).slice(0, 2);
+
+    // top nummer: top 5 artiesten × getTopSongs
+    let topSong = null;
+    const top5 = Object.entries(byArtist).sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]);
+    for (const artist of top5) {
+      try {
+        const d = await api(cfg, 'getTopSongs', { artist: artist, count: 25 });
+        (d.topSongs && d.topSongs.song || []).forEach(s => {
+          if (!topSong || (s.playCount || 0) > topSong.playCount) topSong = s;
+        });
+      } catch (e) { /* artiest zonder top songs overslaan */ }
+    }
+
+    const starred = await api(cfg, 'getStarred', { size: 500 });
+    const starredCount = (starred.starred && starred.starred.song || []).length;
+
+    return {
+      name: cfg.name || (cfg.user.charAt(0).toUpperCase() + cfg.user.slice(1)),
+      sinceLabel: since.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }),
+      albumsSince: playedSince.length,
+      topArtist: topArtist ? topArtist[0] : '—',
+      topArtistCount: topArtist ? topArtist[1] : 0,
+      topSong: topSong ? topSong.title : '—',
+      topSongArtist: topSong ? topSong.artist : '',
+      topSongCount: topSong ? (topSong.playCount || 0) : 0,
+      topAlbum: topAlbum ? topAlbum.title : '—',
+      topAlbumCount: topAlbum ? (topAlbum.playCount || 0) : 0,
+      genres: topGenres.map(g => g[0]).join(' & '),
+      starred: starredCount,
+      lastTitle: lastPlayed ? lastPlayed.title : '—',
+      lastArtist: lastPlayed ? (lastPlayed.artist || '') : '',
+      lastWhen: lastPlayed ? parseTs(lastPlayed.played).toLocaleString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+      year: new Date().getFullYear()
+    };
+  }
+
+  /* ---------- renderen ---------- */
+  function setCounter(id, val) {
+    const el = $(id);
+    el.dataset.count = val;
+    el.textContent = '0';
+    return el;
+  }
+
+  function render(stats) {
+    lastStats = stats;
+    $('t-name').innerHTML = stats.name.toUpperCase() + '<br>WRAPPED<br>' + stats.year;
+    $('t-since').textContent = 'Sinds ' + stats.sinceLabel;
+    setCounter('c-albums', stats.albumsSince);
+    $('t-artist').textContent = '🍋 ' + stats.topArtist;
+    setCounter('c-artist', stats.topArtistCount);
+    $('t-song').innerHTML = '🎵 ' + stats.topSong.split(' ').slice(0, 3).join(' ') + '<br>' + stats.topSong.split(' ').slice(3).join(' ');
+    $('t-song-artist').textContent = stats.topSongArtist;
+    setCounter('c-song', stats.topSongCount);
+    $('t-album').innerHTML = '💿 ' + stats.topAlbum;
+    setCounter('c-album', stats.topAlbumCount);
+    $('t-genre').textContent = '🎧 ' + stats.genres;
+    $('t-genre-sub').textContent = 'Zo klinkt jouw jaar.';
+    setCounter('c-starred', stats.starred);
+    $('t-last').innerHTML = '🎶 ' + stats.lastTitle;
+    $('t-last-sub').textContent = (stats.lastArtist ? stats.lastArtist + ' — ' : '') + stats.lastWhen + '. Tot in ' + (stats.year + 1) + '! 🎉';
+    shareBtn.classList.add('visible');
+    showScene(0);
+    startTime = null; current = -1;
+  }
+
+  /* ---------- animatie ---------- */
+  function animateCounter(el) {
+    const target = parseInt(el.dataset.count, 10) || 0;
+    const dur = 1800, t0 = performance.now();
+    (function tick(now) {
+      const p = Math.min((now - t0) / dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString('nl-NL');
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  function showScene(i) {
+    scenes.forEach(s => s.classList.remove('active'));
+    scenes[i].classList.add('active');
+    scenes[i].querySelectorAll('.counter').forEach(animateCounter);
+  }
+
+  function frame(now) {
+    if (paused) { startTime = null; requestAnimationFrame(frame); return; }
+    if (startTime === null) startTime = now;
+    const elapsed = (now - startTime) / 1000;
+    const total = SECONDS_PER_SCENE * scenes.length;
+    const idx = Math.min(Math.floor(elapsed / SECONDS_PER_SCENE), scenes.length - 1);
+    if (idx !== current) { current = idx; showScene(idx); }
+    progress.style.width = Math.min(elapsed / total * 100, 100) + '%';
+    if (elapsed >= total) { startTime = now; current = -1; }
+    requestAnimationFrame(frame);
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') paused = !paused;
+  });
+
+  /* ---------- deel-link (stats in URL, geen credentials) ---------- */
+  function b64urlEncode(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    return decodeURIComponent(escape(atob(str)));
+  }
+
+  shareBtn.addEventListener('click', () => {
+    if (!lastStats) return;
+    const url = location.origin + location.pathname + '?wrapped=' + b64urlEncode(JSON.stringify(lastStats));
+    navigator.clipboard.writeText(url).then(() => {
+      shareBtn.textContent = '✅ Link gekopieerd!';
+      setTimeout(() => { shareBtn.textContent = '📤 Kopieer deel-link'; }, 2000);
+    });
+  });
+
+  /* ---------- opstarten ---------- */
+  async function boot() {
+    // 1) gedeelde link?
+    const params = new URLSearchParams(location.search);
+    if (params.get('wrapped')) {
+      try {
+        render(JSON.parse(b64urlDecode(params.get('wrapped'))));
+        requestAnimationFrame(frame);
+        return;
+      } catch (e) { /* door naar setup */ }
+    }
+    // 2) opgeslagen config?
+    const saved = localStorage.getItem('wrapped-config');
+    if (saved) {
+      try {
+        const cfg = JSON.parse(saved);
+        $('setup').classList.add('hidden');
+        render(await fetchStats(cfg));
+        requestAnimationFrame(frame);
+        return;
+      } catch (e) {
+        $('setupError').textContent = 'Kon niet verbinden: ' + e.message + ' — vul opnieuw in.';
+      }
+    }
+    // 3) setup-scherm
+    requestAnimationFrame(frame);
+  }
+
+  $('btn-go').addEventListener('click', async () => {
+    $('setupError').textContent = 'Verbinden…';
+    const cfg = {
+      server: $('in-server').value.trim(),
+      user: $('in-user').value.trim(),
+      key: $('in-key').value.trim(),
+      since: $('in-since').value || '2026-01-01'
+    };
+    if (!cfg.server || !cfg.user || !cfg.key) {
+      $('setupError').textContent = 'Vul server, gebruikersnaam en API key in.';
+      return;
+    }
+    try {
+      const stats = await fetchStats(cfg);
+      localStorage.setItem('wrapped-config', JSON.stringify(cfg));
+      $('setup').classList.add('hidden');
+      render(stats);
+    } catch (e) {
+      $('setupError').textContent = 'Verbinding mislukt: ' + e.message;
+    }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
